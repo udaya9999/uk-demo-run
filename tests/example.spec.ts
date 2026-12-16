@@ -77,7 +77,7 @@ test('Simple Put Request', async ({ request }) => {
     }
   });
   const responseObject = await response.json();
-
+  expect(responseObject.article.title).toEqual('Updated Post request is failed');
   console.log(responseObject);
 
 });
