@@ -1,4 +1,24 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, APIRequestContext } from '@playwright/test';
+
+const authToken = 'Token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjp7ImlkIjoxMDAyMzB9LCJpYXQiOjE3OTc0NDA3MzksImV4cCI6MTgwMjYyNDczOX0.75So0_sluUSPj2nEz1nhOJc5sQiusaw68QPqyKf9MBI';
+
+async function createArticle(request: APIRequestContext, title: string) {
+  const response = await request.post('https://conduit-api.bondaracademy.com/api/articles/', {
+    headers: { Authorization: authToken },
+    data: {
+      article: {
+        title,
+        description: 'API testing',
+        body: 'Article created for a Playwright API test',
+        tagList: [],
+      },
+    },
+  });
+
+  expect(response.status()).toBe(201);
+  const responseObject = await response.json();
+  return responseObject.article;
+}
 
 test('has title', async ({ page }) => {
   await page.goto('https://playwright.dev/');
@@ -43,24 +63,20 @@ test('Get Products', async ({ request }) => {
 
 
 test('simple Post Request', async ({ request }) => {
+  const uniqueTitle = `Post request ${Date.now()}-${Math.random()}`;
+  const article = await createArticle(request, uniqueTitle);
 
-  const response = await request.post('https://conduit-api.bondaracademy.com/api/articles/', {
-    headers: {
-      Authorization: 'Token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjp7ImlkIjoxMDAyMzB9LCJpYXQiOjE3OTc0NDA3MzksImV4cCI6MTgwMjYyNDczOX0.75So0_sluUSPj2nEz1nhOJc5sQiusaw68QPqyKf9MBI'
-    },
-    data: {
-      "article": { "title": "My First Post request", "description": "API testing", "body": "My first API post request", "tagList": [] }
-    }
-  });
-  const responseObject = await response.json();
-  console.log(responseObject);
+  expect(article.title).toBe(uniqueTitle);
+  console.log(article);
 });
 
 test('My API Get Request', async ({ request }) => {
-
-  const response = await request.get('https://conduit-api.bondaracademy.com/api/articles/My-First-Post-request-100230');
+  const article = await createArticle(request, `Get request ${Date.now()}-${Math.random()}`);
+  const response = await request.get(`https://conduit-api.bondaracademy.com/api/articles/${article.slug}`);
+  expect(response.status()).toBe(200);
   const responseObject = await response.json();
 
+  expect(responseObject.article.slug).toBe(article.slug);
   console.log(responseObject);
 
 });
@@ -68,15 +84,17 @@ test('My API Get Request', async ({ request }) => {
 
 
 test('Simple Put Request', async ({ request }) => {
-  const response = await request.put('https://conduit-api.bondaracademy.com/api/articles/My-First-Post-request-100230', {
-    headers: {
-      Authorization: 'Token eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjp7ImlkIjoxMDAyMzB9LCJpYXQiOjE3OTc0NDA3MzksImV4cCI6MTgwMjYyNDczOX0.75So0_sluUSPj2nEz1nhOJc5sQiusaw68QPqyKf9MBI'
-    },
+  const article = await createArticle(request, `Put request ${Date.now()}-${Math.random()}`);
+  const updatedTitle = `My Updated Post request ${Date.now()}-${Math.random()}`;
+  const response = await request.put(`https://conduit-api.bondaracademy.com/api/articles/${article.slug}`, {
+    headers: { Authorization: authToken },
     data: {
-      "article": { "title": "My Updated Post request", "description": "API testing", "body": "My updated API post request", "tagList": [] }
-    }
+      article: { title: updatedTitle, description: 'API testing', body: 'My updated API post request', tagList: [] },
+    },
   });
+  expect(response.status()).toBe(200);
   const responseObject = await response.json();
+  expect(responseObject.article.title).toBe(updatedTitle);
   console.log(responseObject);
 
 });
